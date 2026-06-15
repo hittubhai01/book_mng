@@ -30,12 +30,37 @@ def get_connection_string():
     )
 
 
+def get_master_connection():
+    return pyodbc.connect(
+        f"DRIVER={{{os.environ.get('MSSQL_DRIVER', 'ODBC Driver 18 for SQL Server')}}};"
+        f"SERVER={os.environ.get('MSSQL_SERVER', 'localhost')};"
+        f"DATABASE=master;"
+        f"UID={os.environ.get('MSSQL_USERNAME', 'sa')};"
+        f"PWD={os.environ.get('MSSQL_PASSWORD', 'YourStrong@Passw0rd')};"
+        "TrustServerCertificate=yes;"
+    )
+
+
 def get_db_connection():
     return pyodbc.connect(get_connection_string())
 
 
 def init_db():
-    """Create tables if they don't exist. Called once at startup."""
+    """Create database, tables, and seed initial data if they don't exist. Called once at startup."""
+    # 1. Connect to master to ensure books_db database exists
+    try:
+        master_conn = get_master_connection()
+        master_conn.autocommit = True
+        cursor = master_conn.cursor()
+        cursor.execute("SELECT database_id FROM sys.databases WHERE name = 'books_db'")
+        if not cursor.fetchone():
+            cursor.execute("CREATE DATABASE books_db")
+        cursor.close()
+        master_conn.close()
+    except Exception as e:
+        print(f"Error checking/creating books_db: {e}")
+
+    # 2. Connect to books_db and create schema
     conn = get_db_connection()
     cursor = conn.cursor()
     cursor.execute("""
@@ -60,6 +85,23 @@ def init_db():
             password_hash NVARCHAR(256) NOT NULL
         )
     """)
+    
+    # 3. Seed books table if empty
+    cursor.execute("SELECT COUNT(*) FROM book")
+    if cursor.fetchone()[0] == 0:
+        cursor.execute("INSERT INTO book (publisher, name, date, cost) VALUES (?, ?, ?, ?)",
+                       ('Penguin Random House', 'Python Crash Course', '2023-01-15', 299.99))
+        cursor.execute("INSERT INTO book (publisher, name, date, cost) VALUES (?, ?, ?, ?)",
+                       ('O\'Reilly Media', 'Learning Flask', '2023-06-20', 399.50))
+        cursor.execute("INSERT INTO book (publisher, name, date, cost) VALUES (?, ?, ?, ?)",
+                       ('Manning Publications', 'Flask Web Development', '2024-03-10', 449.00))
+
+    # 4. Create default admin user if users table is empty
+    cursor.execute("SELECT COUNT(*) FROM users")
+    if cursor.fetchone()[0] == 0:
+        cursor.execute("INSERT INTO users (username, password_hash) VALUES (?, ?)",
+                       ('admin', generate_password_hash('admin123')))
+
     conn.commit()
     cursor.close()
     conn.close()

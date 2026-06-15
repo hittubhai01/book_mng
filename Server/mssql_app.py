@@ -40,6 +40,16 @@ def get_connection_string():
         "TrustServerCertificate=yes;"
     )
 
+def get_master_connection():
+    return pyodbc.connect(
+        f"DRIVER={{{MSSQL_DRIVER}}};"
+        f"SERVER={MSSQL_SERVER};"
+        f"DATABASE=master;"
+        f"UID={MSSQL_USERNAME};"
+        f"PWD={MSSQL_PASSWORD};"
+        "TrustServerCertificate=yes;"
+    )
+
 def get_db_connection():
     connection = pyodbc.connect(get_connection_string())
     return connection
@@ -68,10 +78,41 @@ def ensure_schema(connection):
             password_hash NVARCHAR(256) NOT NULL
         )
     """)
+    
+    # Seed books table if empty
+    cursor.execute("SELECT COUNT(*) FROM book")
+    if cursor.fetchone()[0] == 0:
+        cursor.execute("INSERT INTO book (publisher, name, date, cost) VALUES (?, ?, ?, ?)",
+                       ('Penguin Random House', 'Python Crash Course', '2023-01-15', 299.99))
+        cursor.execute("INSERT INTO book (publisher, name, date, cost) VALUES (?, ?, ?, ?)",
+                       ('O\'Reilly Media', 'Learning Flask', '2023-06-20', 399.50))
+        cursor.execute("INSERT INTO book (publisher, name, date, cost) VALUES (?, ?, ?, ?)",
+                       ('Manning Publications', 'Flask Web Development', '2024-03-10', 449.00))
+
+    # Create default admin user if users table is empty
+    cursor.execute("SELECT COUNT(*) FROM users")
+    if cursor.fetchone()[0] == 0:
+        cursor.execute("INSERT INTO users (username, password_hash) VALUES (?, ?)",
+                       ('admin', generate_password_hash('admin123')))
+                       
     connection.commit()
     cursor.close()
 
 def init_db():
+    # 1. Connect to master to ensure books_db database exists
+    try:
+        master_conn = get_master_connection()
+        master_conn.autocommit = True
+        cursor = master_conn.cursor()
+        cursor.execute("SELECT database_id FROM sys.databases WHERE name = 'books_db'")
+        if not cursor.fetchone():
+            cursor.execute("CREATE DATABASE books_db")
+        cursor.close()
+        master_conn.close()
+    except Exception as e:
+        print(f"Error checking/creating books_db: {e}")
+
+    # 2. Connect and ensure schema/seed
     connection = get_db_connection()
     ensure_schema(connection)
     connection.close()

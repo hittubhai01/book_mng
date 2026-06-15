@@ -56,6 +56,7 @@ docker run --rm --network container:mssql-container mcr.microsoft.com/mssql-tool
 # 5) Create 'books_db' if it does not exist (idempotent)
 docker run --rm --network container:mssql-container mcr.microsoft.com/mssql-tools /opt/mssql-tools/bin/sqlcmd \
   -S localhost -U sa -P 'YourStrong@Passw0rd' -Q "IF DB_ID('books_db') IS NULL CREATE DATABASE books_db"
+ecit
 
 # 6) Start backend and frontend now that DB exists
 docker compose up -d backend frontend

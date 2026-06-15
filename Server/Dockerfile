@@ -15,8 +15,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN curl https://packages.microsoft.com/keys/microsoft.asc | apt-key add - && \
     curl https://packages.microsoft.com/config/debian/11/prod.list \
         > /etc/apt/sources.list.d/mssql-release.list && \
+        
     apt-get update && \
-    ACCEPT_EULA=Y apt-get install -y --no-install-recommends msodbcsql17 \
+    ACCEPT_EULA=Y apt-get install -y --no-install-recommends msodbcsql18 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
@@ -38,7 +39,7 @@ RUN curl https://packages.microsoft.com/keys/microsoft.asc | apt-key add - && \
     curl https://packages.microsoft.com/config/debian/11/prod.list \
         > /etc/apt/sources.list.d/mssql-release.list && \
     apt-get update && \
-    ACCEPT_EULA=Y apt-get install -y --no-install-recommends msodbcsql17 \
+    ACCEPT_EULA=Y apt-get install -y --no-install-recommends msodbcsql18 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
@@ -55,7 +56,7 @@ ENV MSSQL_SERVER=localhost
 ENV MSSQL_DATABASE=books_db
 ENV MSSQL_USERNAME=sa
 ENV MSSQL_PASSWORD=YourStrong@Passw0rd
-ENV MSSQL_DRIVER="ODBC Driver 17 for SQL Server"
+ENV MSSQL_DRIVER="ODBC Driver 18 for SQL Server"
 ENV MSSQL_TRUST_CERT=yes
 ENV JWT_SECRET_KEY=dev-secret-key-change-me
 

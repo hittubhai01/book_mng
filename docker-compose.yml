@@ -40,7 +40,7 @@ services:
       MSSQL_DATABASE: "${MSSQL_DATABASE:-books_db}"
       MSSQL_USERNAME: "${MSSQL_USERNAME:-sa}"
       MSSQL_PASSWORD: "${MSSQL_PASSWORD:-YourStrong@Passw0rd}"
-      MSSQL_DRIVER: "ODBC Driver 17 for SQL Server"
+      MSSQL_DRIVER: "ODBC Driver 18 for SQL Server"
       MSSQL_TRUST_CERT: "yes"
     depends_on:
       mssql:
